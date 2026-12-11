@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Introduction to LLM Observability</title>
+<meta name="claude:search" content="A full-screen, slide-style interactive lesson on LLM observability with an x-ray reveal, animated pipeline, user simulator, hallucination game, latency race, trace detective, comparison slider and quiz. Bright colors, moves sideways.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:#150b3d;color:#fff;font:500 clamp(15px,1.5vw,20px)/1.45 Figtree,system-ui,sans-serif}
+main{flex:1;min-height:0;position:relative}
+.s{position:absolute;inset:0;overflow:auto;display:flex;padding:20px;visibility:hidden;opacity:0;transform:translateX(60px) scale(.96);transition:.45s;background:radial-gradient(circle at 15% 10%,var(--g),transparent 55%),radial-gradient(circle at 90% 95%,var(--h),transparent 50%)}
+.s.on{visibility:visible;opacity:1;transform:none}.in{margin:auto;width:min(1000px,100%);text-align:center}
+h1,h2,.huge{font-family:Unbounded,system-ui,sans-serif;line-height:1.15;margin:0 0 14px}h1,h2{font-size:clamp(1.6rem,4vw,3.1rem)}
+button{font:700 1em Figtree,system-ui,sans-serif;border:0;border-radius:14px;padding:11px 18px;background:#fff;color:#1c1050;cursor:pointer;box-shadow:0 5px 0 #0005}
+button:active{transform:translateY(4px);box-shadow:none}button:focus-visible,input:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
+.y{background:#ffe14d}.r{background:#ff4d7d!important;color:#fff!important}.g{background:#19e0a3!important}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin:16px 0}
+.box{background:#0d0630cc;border:2px solid #fff3;border-radius:20px;padding:18px;margin:12px 0}
+.nodes{display:flex;justify-content:space-between;position:relative;margin:30px 0}
+.nodes button{width:18%;padding:12px 2px;font-size:clamp(11px,1.5vw,18px);z-index:1}
+#dot{position:absolute;top:-24px;left:7%;font-size:2rem;transition:left .6s;z-index:2}
+#people{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;max-width:640px;margin:auto}
+#people i{aspect-ratio:1;border-radius:50%;background:#fff5;transition:.4s}
+.huge{font-size:2rem}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.span{display:block;margin:9px 0;text-align:left}.cmp{position:relative;height:250px;border-radius:20px;overflow:hidden;text-align:left}
+.cmp div{position:absolute;inset:0;padding:22px;background:#3b1c8f}.cmp #old{background:#d7dbe6;color:#222;text-align:right}
+input[type=range]{width:100%;accent-color:#ffe14d}
+footer{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#0d0630}
+#pips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#pips button{width:14px;height:14px;padding:0;border-radius:9px;background:#fff4;box-shadow:none}#pips button.on{width:34px;background:#ffe14d}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+<section class="s" style="--g:#7b2ff7;--h:#f72f8e"><div class="in"><h1>Inside the AI black box</h1><p>An introduction to LLM observability. A customer asks: “Can I return my laptop after 45 days?”</p>
+<div class="box"><div class="huge">🤖 “Sure, you have 60 days!”</div><p>Server status: ✅ 200 OK</p><div id="xray" hidden><p>🔎 Retrieved: <b>policy_2021.pdf</b> (old)</p><p>📜 Current policy: <b>30 days only</b></p><p class="box r">Groundedness score 0.2 / 1. Wrong answer!</p></div></div>
+<button class="y" id="xb">🩻 Turn on observability</button></div></section>
+
+<section class="s" style="--g:#0072ff;--h:#00c6a7"><div class="in"><h2>Follow one request</h2><p>Observability records what happens at every step, so you can see what, why and how well.</p>
+<div class="nodes" id="nodes"><span id="dot">✉️</span></div><div class="box" id="info" aria-live="polite">Press send, or tap any step.</div><button class="y" id="send">▶ Send request</button></div></section>
+
+<section class="s" style="--g:#ff512f;--h:#7b2ff7"><div class="in"><h2>Why monitor in production?</h2><p>Each dot is a real user. Some got a bad answer. Can you tell which?</p><div id="people"></div>
+<div class="row"><button id="launch">🚀 Serve 200 users</button><button class="y" id="watch">👁 Switch on monitoring</button></div><div class="box" id="count" aria-live="polite">Without monitoring, every user looks the same.</div></div></section>
+
+<section class="s" style="--g:#d6006e;--h:#ff9500"><div class="in"><h2>Failure 1: hallucination</h2><p>Source: “Returns within 30 days with receipt. Opened software is non-refundable.”</p>
+<div class="box"><p class="huge" id="claim"></p><div class="row"><button class="g" data-a="0">✔ In the source</button><button class="r" data-a="1">👻 Made up</button></div><p id="cfb" aria-live="polite"></p></div></div></section>
+
+<section class="s" style="--g:#00875a;--h:#0052cc"><div class="in"><h2>Failure 2: incorrect response</h2><p>“₹1,000 with 20% off, then 10% off?” The bot says: <b>“₹700”</b>. What is right?</p>
+<div class="row" id="math"><button>₹700</button><button>₹720</button><button>₹730</button></div><div class="box" id="mfb" aria-live="polite">Confident wording is not proof. Take your guess.</div></div></section>
+
+<section class="s" style="--g:#e89500;--h:#d6006e"><div class="in"><h2>Failure 3: latency</h2><p>Both bots take 4 seconds. Which one feels faster? (illustrative)</p>
+<div class="cols"><div class="box"><b>🐢 No streaming</b><p id="slow">Waiting for you…</p></div><div class="box"><b>⚡ Streaming</b><p id="fast">Waiting for you…</p></div></div><button class="y" id="race">🏁 Start race</button><p class="huge" id="clock">0.0 s</p></div></section>
+
+<section class="s" style="--g:#5b2be0;--h:#00a3c4"><div class="in"><h2>Be the detective</h2><p>The user got an outdated answer after 6 seconds. Tap the step that caused <b>both</b> problems.</p>
+<div id="spans"></div><div class="box" id="dfb" aria-live="polite">This view is called a trace.</div></div></section>
+
+<section class="s" style="--g:#0057d9;--h:#8e2de2"><div class="in"><h2>Old monitoring vs LLM observability</h2><p>Drag the slider to reveal what traditional monitoring misses.</p>
+<div class="cmp"><div><b>LLM observability</b><p>❌ Answer is wrong<br>📄 Outdated document retrieved<br>🪙 1,850 tokens used<br>👎 User rated it unhelpful</p></div><div id="old"><b>Traditional monitoring</b><p>✅ Server up<br>✅ No errors<br>✅ CPU 41%<br>✅ “All healthy”</p></div></div>
+<input type="range" id="slide" value="100" aria-label="Reveal LLM observability"><p>You need both: one checks the system runs, the other checks the answers are good.</p></div></section>
+
+<section class="s" style="--g:#f72f8e;--h:#19b88a"><div class="in"><h2>Final challenge</h2><div class="box"><p class="huge" id="q"></p><div class="row" id="opts"></div><p id="qfb" aria-live="polite"></p></div></div></section>
+</main>
+<footer><button id="prev" aria-label="Previous slide">◀</button><div id="pips"></div><button id="next" class="y">Next ▶</button></footer>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],add=(p,t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$(p).append(b);return b};
+const S=$$('.s');let cur=0;
+function go(i){cur=Math.max(0,Math.min(S.length-1,i));S.forEach((s,j)=>s.classList.toggle('on',j==cur));$$('#pips button').forEach((b,j)=>b.classList.toggle('on',j==cur))}
+S.forEach((_,i)=>add('#pips','',()=>go(i)).setAttribute('aria-label','Slide '+(i+1)));go(0);
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{if(e.target.type=='range')return;if(e.key=='ArrowRight'||e.key=='PageDown')go(cur+1);if(e.key=='ArrowLeft'||e.key=='PageUp')go(cur-1)});
+$('#xb').onclick=()=>{const x=$('#xray');x.hidden=!x.hidden;$('#xb').textContent=x.hidden?'🩻 Turn on observability':'Turn it off'};
+
+const steps=[['💬 Input','Record the question and user feedback.'],['🔎 Search','Record documents found and relevance scores.'],['🧩 Prompt','Record the template version and final prompt.'],['🧠 LLM','Record model, tokens, cost and time.'],['✅ Answer','Record quality score and safety flags.']];
+let T=[];const show=i=>{$('#dot').style.left=(7+i*20.5)+'%';$$('#nodes button').forEach((b,j)=>b.classList.toggle('y',i==j));$('#info').textContent=steps[i][1]};
+const stop=()=>T.forEach(clearTimeout);
+steps.forEach((s,i)=>add('#nodes',s[0],()=>{stop();show(i)}));
+$('#send').onclick=()=>{stop();T=steps.map((_,i)=>setTimeout(()=>show(i),i*1300))};
+
+for(let i=0;i<200;i++)$('#people').append(document.createElement('i'));
+let bad=new Set(),seen=false;
+function paint(){$$('#people i').forEach((d,i)=>d.style.background=!bad.size?'#fff5':seen?(bad.has(i)?'#ff4d7d':'#19e0a3'):'#fff');
+$('#count').textContent=!bad.size?'Press “Serve 200 users” first.':seen?`Found it: ${bad.size} of 200 users got a bad answer.`:'200 replies, all “200 OK”. Which were wrong? No idea.'}
+$('#launch').onclick=()=>{bad=new Set();const n=6+Math.floor(Math.random()*12);while(bad.size<n)bad.add(Math.floor(Math.random()*200));seen=false;paint()};
+$('#watch').onclick=()=>{seen=true;paint()};
+
+const claims=[['“You have 30 days to return it.”',0],['“We offer free home pickup.”',1],['“Opened software is non-refundable.”',0],['“Refunds arrive within 24 hours.”',1]];let c=0,locked=false;
+const nextClaim=()=>{$('#claim').textContent=claims[c][0]};nextClaim();
+$$('[data-a]').forEach(b=>b.onclick=()=>{if(locked)return;const ok=+b.dataset.a==claims[c][1];$('#cfb').textContent=ok?'🎉 Correct!':'Not quite. Check the source again.';if(ok){locked=true;setTimeout(()=>{c=(c+1)%claims.length;nextClaim();$('#cfb').textContent='';locked=false},1200)}});
+
+$$('#math button').forEach((b,i)=>b.onclick=()=>{b.className=i==1?'g':'r';$('#mfb').textContent=i==1?'Yes: ₹1,000 → ₹800 → ₹720. Catch such errors with test cases, judge models and user feedback.':'Apply the discounts one after the other.'});
+
+const text='Your order shipped yesterday and should reach you by Monday. You can track it from the Orders page.'.split(' ');let R;
+$('#race').onclick=()=>{clearInterval(R);let t=0;$('#slow').textContent='⏳ …';$('#fast').textContent='⏳ …';R=setInterval(()=>{t++;$('#clock').textContent=(t/10).toFixed(1)+' s';if(t>=5)$('#fast').textContent=text.slice(0,Math.ceil((t-4)/36*text.length)).join(' ');if(t>=40){$('#slow').textContent=text.join(' ');clearInterval(R)}},100)};
+
+[['Input check',3,0],['Document search (old index, 4.8 s)',80,1],['Prompt build',3,0],['LLM generation (1.0 s)',17,0]].forEach(([n,w,a])=>{const b=add('#spans',n,()=>{b.classList.add(a?'g':'r');$('#dfb').textContent=a?'🕵️ Solved! Slow search on an old index. Changing the LLM would not have helped.':'That step is fine. Look for the longest bar.'});b.className='span';b.style.width=Math.max(w,34)+'%'});
+
+$('#slide').oninput=e=>$('#old').style.clipPath=`inset(0 0 0 ${100-e.target.value}%)`;
+
+const qs=[['Which catches an invented fact?',['CPU alert','Groundedness check','Uptime ping'],1],['What shows one request step by step?',['Trace','Monthly bill','Average'],0],['What does streaming improve?',['Accuracy','Token price','Time to first words'],2]];let n=0,score=0,tried=false;
+function quiz(){$('#opts').innerHTML='';$('#qfb').textContent='';tried=false;if(n==qs.length){$('#q').textContent=`🏆 You scored ${score} / ${n}`;add('#opts','Play again',()=>{n=score=0;quiz()});return}
+const [q,o,a]=qs[n];$('#q').textContent=q;o.forEach((t,i)=>{const b=add('#opts',t,()=>{if(i==a){b.className='g';if(!tried)score++;tried=true;$$('#opts button').forEach(x=>x.disabled=true);setTimeout(()=>{n++;quiz()},900)}else{b.className='r';tried=true;$('#qfb').textContent='Try again'}})})}quiz();
+</script></body></html>
